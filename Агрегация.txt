@@ -1,0 +1,243 @@
+// Этапы агрегации
+const agg = [
+  {
+    $group: {
+      _id: {
+        localization: "$Cluster.LocalizationCode",
+        platform: "$Cluster.Platform",
+      },
+      AdType: {
+        $push: "$AppDynamicData.AdWaterfall",
+      },
+    },
+  },
+  {
+    $project: {
+      localization: "$_id.localization",
+      platform: "$_id.platform",
+      AdType: 1,
+      _id: 0,
+    },
+  },
+  {
+    $group: {
+      _id: "$localization",
+      platforms: {
+        $push: {
+          name: "$platform",
+          AdType: "$AdType",
+        },
+      },
+    },
+  },
+];
+
+// Функция преобразования агрегированных данных (на клиенте)
+function transform(input) {
+  // input — массив объектов, например, из aggregation
+  return input.map((locItem) => ({
+    LocalizationCode: locItem._id, // или _id локализации
+    Platform: locItem.platforms.map((platformItem) => {
+      // Берём именно второй объект из массива AdType (индекс 1), если есть
+      const adTypeArray = platformItem.AdType || [];
+      const adTypeSecondObj = adTypeArray[1] || {};
+
+      // Функция для достаёма CrosspromoFiles с защитой
+      function getFiles(type) {
+        if (!adTypeSecondObj[type]) return [];
+        // adTypeSecondObj[type] — массив элементов, находим все CrosspromoFiles и объединяем
+        return adTypeSecondObj[type].reduce((acc, netItem) => {
+          const files = netItem?.CrosspromoData?.CrosspromoFiles || [];
+          return acc.concat(files);
+        }, []);
+      }
+
+      return {
+        name: platformItem.name,
+        adType: {
+          Banner: getFiles("Banner"),
+          Interstitial: getFiles("Interstitial"),
+          Rewarded: getFiles("Rewarded"),
+        },
+      };
+    }),
+  }));
+}
+
+// Разовое подключение к базе
+{
+  // import { MongoClient } from "mongodb";
+  // const client = await MongoClient.connect(
+  //   "mongodb+srv://polyakovaa03:Chubrikazimov2003!@cluster0.gyqlk.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0"
+  // );
+  // const coll = client.db("crosspromo_assets").collection("appDynamicData");
+  // const cursor = coll.aggregate(agg);
+  // const result = await cursor.toArray();
+  // const data = transform(result);
+  // console.log(data);
+  // await client.close();
+}
+
+// Структура данных после агрегации
+// ? Была идея реализации запроса получение данных через агрегацию, но не удалось вытащить необходимую структуру
+let obj = {
+  _id: "...",
+  ru: {
+    platforms: [
+      {
+        name: "IOS",
+        AdType: [
+          {
+            Rewarded: [
+              {
+                Network: "IronSourceMediation",
+                ZoneId: "REDACTED_REWARDED_1",
+              },
+              {
+                Network: "Crosspromo",
+                ZoneId: "REDACTED_REWARDED_X",
+                CrosspromoData: {
+                  CrosspromoFiles: [
+                    {
+                      data: "...",
+                    },
+                    {
+                      data: "...",
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+          {
+            Banner: [
+              {
+                Network: "IronSourceMediation",
+                ZoneId: "REDACTED_BANNER_1",
+              },
+              {
+                Network: "Crosspromo",
+                ZoneId: "REDACTED_BANNER_X",
+                CrosspromoData: {
+                  CrosspromoFiles: [
+                    {
+                      data: "...",
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+          {
+            Interstitial: [
+              {
+                Network: "IronSourceMediation",
+                ZoneId: "REDACTED_INTER_1",
+              },
+              {
+                Network: "Crosspromo",
+                ZoneId: "REDACTED_INTER_X",
+                CrosspromoData: {
+                  CrosspromoFiles: [
+                    {
+                      data: "...",
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        ],
+      },
+      {
+        name: "Android",
+        AdType: [
+          {
+            Rewarded: [
+              {
+                Network: "IronSourceMediation",
+                ZoneId: "REDACTED_REWARDED_1",
+              },
+              {
+                Network: "Crosspromo",
+                ZoneId: "REDACTED_REWARDED_X",
+                CrosspromoData: {
+                  CrosspromoFiles: [
+                    {
+                      AdType: "Rewarded",
+                      AdFormat: "Video",
+                      FileSize: 0,
+                      Url: "https://dms-frames.pixie-creative.ru/resources-cp/Rewarded_ru.mp4",
+                    },
+                    {
+                      AdType: "IconBig",
+                      AdFormat: "Image",
+                      FileSize: 0,
+                      Url: "https://dms-frames.pixie-creative.ru/resources-cp/IconBig.png",
+                      TextData: {
+                        Title: "Демо-игра",
+                        Url: "https://play.google.com/store/apps/details?id=com.example.app",
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+          {
+            Banner: [
+              {
+                Network: "IronSourceMediation",
+                ZoneId: "REDACTED_BANNER_1",
+              },
+              {
+                Network: "Crosspromo",
+                ZoneId: "REDACTED_BANNER_X",
+                CrosspromoData: {
+                  CrosspromoFiles: [
+                    {
+                      AdType: "Banner",
+                      AdFormat: "Image",
+                      FileSize: 0,
+                      Url: "https://dms-frames.pixie-creative.ru/resources-cp/Banner_320x50.png",
+                      TextData: {
+                        Title: "Баннер демо",
+                        Url: "https://play.google.com/store/apps/details?id=com.example.app",
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+          {
+            Interstitial: [
+              {
+                Network: "IronSourceMediation",
+                ZoneId: "REDACTED_INTER_1",
+              },
+              {
+                Network: "Crosspromo",
+                ZoneId: "REDACTED_INTER_X",
+                CrosspromoData: {
+                  CrosspromoFiles: [
+                    {
+                      AdType: "Interstitial",
+                      AdFormat: "Image",
+                      FileSize: 0,
+                      Url: "https://dms-frames.pixie-creative.ru/resources-cp/Interstitial_1080x19.png",
+                      TextData: {
+                        Title: "Интерстишл демо",
+                        Url: "https://play.google.com/store/apps/details?id=com.example.app",
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+};

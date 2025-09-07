@@ -32,54 +32,8 @@ const agg = [
   },
 ];
 
-// Функция преобразования агрегированных данных (на клиенте)
-function transform(input) {
-  // input — массив объектов, например, из aggregation
-  return input.map((locItem) => ({
-    LocalizationCode: locItem._id, // или _id локализации
-    Platform: locItem.platforms.map((platformItem) => {
-      // Берём именно второй объект из массива AdType (индекс 1), если есть
-      const adTypeArray = platformItem.AdType || [];
-      const adTypeSecondObj = adTypeArray[1] || {};
-
-      // Функция для достаёма CrosspromoFiles с защитой
-      function getFiles(type) {
-        if (!adTypeSecondObj[type]) return [];
-        // adTypeSecondObj[type] — массив элементов, находим все CrosspromoFiles и объединяем
-        return adTypeSecondObj[type].reduce((acc, netItem) => {
-          const files = netItem?.CrosspromoData?.CrosspromoFiles || [];
-          return acc.concat(files);
-        }, []);
-      }
-
-      return {
-        name: platformItem.name,
-        adType: {
-          Banner: getFiles("Banner"),
-          Interstitial: getFiles("Interstitial"),
-          Rewarded: getFiles("Rewarded"),
-        },
-      };
-    }),
-  }));
-}
-
-// Разовое подключение к базе
-{
-  // import { MongoClient } from "mongodb";
-  // const client = await MongoClient.connect(
-  //   "mongodb+srv://polyakovaa03:Chubrikazimov2003!@cluster0.gyqlk.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0"
-  // );
-  // const coll = client.db("crosspromo_assets").collection("appDynamicData");
-  // const cursor = coll.aggregate(agg);
-  // const result = await cursor.toArray();
-  // const data = transform(result);
-  // console.log(data);
-  // await client.close();
-}
-
 // Структура данных после агрегации
-// ? Была идея реализации запроса получение данных через агрегацию, но не удалось вытащить необходимую структуру
+// ? Была идея реализации запроса получение данных через агрегацию, но не удалось вытащить необходимую структуру из-за глубокой вложенности
 let obj = {
   _id: "...",
   ru: {

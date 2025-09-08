@@ -7,7 +7,7 @@ const Assets = mongoose.model("Assets", {}, "appDynamicData");
 export const getAssets = async (req, res) => {
   try {
     const getParamsObj = req.query;
-    let matchAggStage = {};
+    let pipeline = [];
 
     if (Object.keys(getParamsObj).length > 0) {
       const matchObj = {};
@@ -21,12 +21,15 @@ export const getAssets = async (req, res) => {
         }
       }
 
-      matchAggStage = {
-        $match: matchObj,
-      };
+      if (Object.keys(matchObj).length > 0) {
+        pipeline.push({
+          $match: matchObj,
+        });
+      }
     }
 
-    const data = await Assets.aggregate([matchAggStage, ...aggStages]);
+    pipeline = pipeline.concat(aggStages);
+    const data = await Assets.aggregate(pipeline);
 
     return data.length === 0
       ? res.status(404).json({ message: "Assets not found" })

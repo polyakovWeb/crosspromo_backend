@@ -31,9 +31,7 @@ export const getAssets = async (req, res) => {
     pipeline = pipeline.concat(aggStages);
     const data = await Assets.aggregate(pipeline);
 
-    return data.length === 0
-      ? res.status(404).json({ message: "Assets not found" })
-      : res.status(200).json(data);
+    return res.status(200).json(data);
   } catch (error) {
     console.error(error);
   }

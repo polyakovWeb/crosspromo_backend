@@ -4,33 +4,109 @@
 // Используется комбинированный подход формирования данных - агрегирование + форматирование на клиента
 export const aggStages = [
   {
-    $group: {
-      _id: {
-        localization: "$Cluster.LocalizationCode",
-        platform: "$Cluster.Platform",
+    $project: {
+      localizationCode: "$Cluster.LocalizationCode",
+      platforms: {
+        $map: {
+          input: ["$Cluster.Platform"],
+          as: "platform",
+          in: {
+            name: "$$platform",
+            AdType: {
+              Rewarded: {
+                $let: {
+                  vars: {
+                    crosspromo: {
+                      $arrayElemAt: [
+                        {
+                          $filter: {
+                            input: "$AppDynamicData.AdWaterfall.Rewarded",
+                            as: "item",
+                            cond: {
+                              $eq: ["$$item.Network", "Crosspromo"],
+                            },
+                          },
+                        },
+                        0,
+                      ],
+                    },
+                  },
+                  in: {
+                    title: "$$crosspromo.CrosspromoData.TextData.Title",
+                    data: "$$crosspromo.CrosspromoData.CrosspromoFiles",
+                  },
+                },
+              },
+              Banner: {
+                $let: {
+                  vars: {
+                    crosspromo: {
+                      $arrayElemAt: [
+                        {
+                          $filter: {
+                            input: "$AppDynamicData.AdWaterfall.Banner",
+                            as: "item",
+                            cond: {
+                              $eq: ["$$item.Network", "Crosspromo"],
+                            },
+                          },
+                        },
+                        0,
+                      ],
+                    },
+                  },
+                  in: {
+                    title: "$$crosspromo.CrosspromoData.TextData.Title",
+                    data: "$$crosspromo.CrosspromoData.CrosspromoFiles",
+                  },
+                },
+              },
+              Interstitial: {
+                $let: {
+                  vars: {
+                    crosspromo: {
+                      $arrayElemAt: [
+                        {
+                          $filter: {
+                            input: "$AppDynamicData.AdWaterfall.Interstitial",
+                            as: "item",
+                            cond: {
+                              $eq: ["$$item.Network", "Crosspromo"],
+                            },
+                          },
+                        },
+                        0,
+                      ],
+                    },
+                  },
+                  in: {
+                    title: "$$crosspromo.CrosspromoData.TextData.Title",
+                    data: "$$crosspromo.CrosspromoData.CrosspromoFiles",
+                  },
+                },
+              },
+            },
+          },
+        },
       },
-      AdType: {
-        $push: "$AppDynamicData.AdWaterfall",
+    },
+  },
+  {
+    $unwind: "$platforms",
+  },
+  {
+    $group: {
+      _id: "$localizationCode",
+      platforms: {
+        $push: "$platforms",
       },
     },
   },
   {
     $project: {
-      localization: "$_id.localization",
-      platform: "$_id.platform",
-      AdType: 1,
+      localizationCode: "$_id",
+      platforms: 1,
       _id: 0,
-    },
-  },
-  {
-    $group: {
-      _id: "$localization",
-      platforms: {
-        $push: {
-          name: "$platform",
-          AdType: "$AdType",
-        },
-      },
     },
   },
 ];
